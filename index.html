@@ -928,6 +928,39 @@
   .rl-btn{width:46px;height:46px;border-radius:50%;border:none;background:rgba(27,43,34,.78);color:#fff;font-size:20px;cursor:pointer;}
   .rl-btn.on{background:#D4A843;}
   .rl-heart{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.3);font-size:90px;opacity:0;pointer-events:none;}
+
+  .rl-bg{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none}
+  .rl-bg *{position:absolute;display:block}
+  .reel:not(.act) .rl-bg *{animation-play-state:paused!important}
+  .rl-bg .rl-vid{inset:0;width:100%;height:100%;object-fit:cover}
+  .rl-card{position:relative;z-index:1;background:rgba(255,255,255,.74);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);border-radius:18px;padding:16px 16px 12px}
+  .rl-ar.kar .rw{opacity:.28;transition:opacity .25s}.rl-ar.kar .rw.on{opacity:1}
+  .rl-note{margin-top:10px;font-size:13px;line-height:1.5;padding:8px 10px;border-radius:10px;background:rgba(212,168,67,.2)}
+  .rl-heart{z-index:4}
+  .th-night{background:linear-gradient(180deg,#14214a,#3d4a8c 70%,#6d77b5)}
+  .th-night i{background:#fff;border-radius:50%;animation:rltw 2.4s ease-in-out infinite}
+  .th-night .moon{right:14%;top:9%;width:46px;height:46px;border-radius:50%;box-shadow:inset -12px -4px 0 0 #f6efc9;transform:rotate(-20deg)}
+  @keyframes rltw{0%,100%{opacity:.2}50%{opacity:1}}
+  .th-sea{background:linear-gradient(180deg,#cfe9f5,#6fb5d6 60%)}
+  .th-sea .wv{left:-50%;top:78%;width:200%;height:200%;border-radius:43%;background:rgba(30,100,150,.4);animation:rlrot 12s linear infinite}
+  .th-sea .w2{top:82%;background:rgba(20,80,130,.4);animation-duration:17s;animation-direction:reverse}
+  .th-sea .w3{top:86%;background:rgba(10,60,110,.45);animation-duration:23s}
+  @keyframes rlrot{to{transform:rotate(360deg)}}
+  .th-rain{background:linear-gradient(180deg,#9fb4c4,#d5e2ea)}
+  .th-rain i{top:-12%;width:2px;height:16px;background:rgba(255,255,255,.75);animation:rlfall 1s linear infinite}
+  @keyframes rlfall{to{transform:translateY(130vh)}}
+  .th-mountain{background:linear-gradient(180deg,#ffd9a8,#f7b98a 55%,#e9d6c0)}
+  .th-mountain .sun{left:50%;margin-left:-30px;bottom:30%;width:60px;height:60px;border-radius:50%;background:#fff3c4;box-shadow:0 0 50px 20px rgba(255,230,150,.7);animation:rlsun 14s ease-in-out infinite alternate}
+  @keyframes rlsun{from{transform:translateY(70px)}to{transform:translateY(-60px)}}
+  .th-mountain .mt{left:-10%;bottom:0;width:70%;height:45%;background:#6f8f7a;clip-path:polygon(0 100%,50% 0,100% 100%)}
+  .th-mountain .m2{left:35%;width:80%;height:35%;background:#4f7260}
+  .th-plants{background:linear-gradient(180deg,#e3f3d5,#a9d6a0)}
+  .th-plants i,.th-dust i{bottom:-6%;width:14px;height:14px;background:#4f9a5a;border-radius:0 100% 0 100%;opacity:.5;animation:rlfl 9s linear infinite}
+  @keyframes rlfl{to{transform:translateY(-115vh) rotate(240deg)}}
+  .th-dust{background:linear-gradient(160deg,hsl(var(--h),35%,94%),hsl(calc(var(--h) + 30),40%,85%))}
+  .th-dust i{width:6px;height:6px;background:#d4a843;border-radius:50%;opacity:.7}
+  .th-light{background:radial-gradient(circle at 50% 12%,#fff6cf,#f7dc8f 70%)}
+  .th-light .ray{left:-100%;top:-150%;width:300%;height:300%;background:repeating-conic-gradient(rgba(255,255,255,.4) 0 8deg,transparent 8deg 24deg);animation:rlrot 70s linear infinite}
   .rl-heart.pop{animation:rlpop .7s ease;}
   @keyframes rlpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3);}30%{opacity:1;transform:translate(-50%,-50%) scale(1.2);}100%{opacity:0;transform:translate(-50%,-50%) scale(1);}}
   .gm-chest{font-size:64px;text-align:center;cursor:pointer;display:block;margin:10px auto;}
@@ -5277,8 +5310,53 @@ async function renderFun(){
   if(funTab==='reels') renderReels(body); else if(funTab==='quests') renderQuests(body); else if(funTab==='album') renderAlbum(body); else renderChallenge(body);
 }
 // ---- Fil vertical ----
+
+// ===== Fil : mot qui s'allume, fond animé selon le sens, clips vidéo, notes =====
+// REEL_CLIPS : {verset_global: 'clips/x.mp4'} ou {'s112': 'clips/ikhlas.mp4'} (toute une sourate)
+// REEL_NOTES : {verset_global: {fr:'explication', tr:'açıklama'}} -> à remplir avec un tafsir fiable
+var REEL_CLIPS={}, REEL_NOTES={}, karR=null, karRun=false;
+var REEL_TH=[['night',/(^|[^a-zà-ÿ])(ciel|étoiles?|etoiles?|nuit|lune|astres?|constellations?|yıldız|gök|gece|kamer)/],
+ ['sea',/(^|[^a-zà-ÿ])(mers?(?![a-zà-ÿ])|vagues?|navires?|bateaux?|vaisseaux?|océans?|deniz|gemi|dalga)/],
+ ['rain',/(^|[^a-zà-ÿçğıöşü])(pluie|nuages?|eau(?![a-zà-ÿ])|eaux|rosée|yağmur|bulut|su(?![a-zçğıöşü])|sular)/],
+ ['mountain',/(^|[^a-zà-ÿçğıöşü])(montagnes?|monts?(?![a-zà-ÿ])|dağ)/],
+ ['plants',/(^|[^a-zà-ÿçğıöşü])(plantes?|arbres?|fruits?|jardins?|graines?|palmiers?|oliviers?|vergers?|bitki|ağaç|meyve|bahçe|tohum|hurma|zeytin)/],
+ ['light',/(^|[^a-zà-ÿçğıöşü])(lumière|lumiere|soleil|aube|jour(?![a-zà-ÿ])|nur|ışık|güneş|şafak|gündüz)/]];
+function reelBg(g,m,h,tr){
+  const s=(tr||'').toLowerCase(); let th='dust'; for(const [k,re] of REEL_TH){ if(re.test(s)){ th=k; break; } }
+  const R=Math.random, n=(c,f)=>Array.from({length:c},(_,i)=>f(i)).join('');
+  const dots=c=>n(c,()=>`<i style="left:${R()*100}%;animation-delay:${R()*8}s;animation-duration:${7+R()*6}s"></i>`);
+  let x='';
+  if(th==='night') x=n(30,()=>`<i style="left:${R()*100}%;top:${R()*70}%;animation-delay:${R()*3}s;width:${1+R()*2.5}px;height:${1+R()*2.5}px"></i>`)+'<u class="moon"></u>';
+  else if(th==='sea') x='<b class="wv"></b><b class="wv w2"></b><b class="wv w3"></b>';
+  else if(th==='rain') x=n(36,()=>`<i style="left:${R()*100}%;animation-delay:${R()*1.5}s;animation-duration:${.7+R()*.8}s"></i>`);
+  else if(th==='mountain') x='<u class="sun"></u><b class="mt"></b><b class="mt m2"></b>';
+  else if(th==='plants') x=dots(16);
+  else if(th==='light') x='<b class="ray"></b>';
+  else x=dots(18);
+  const c=REEL_CLIPS[g]||REEL_CLIPS['s'+m.s], v=c?`<video class="rl-vid" src="${c}" muted loop playsinline preload="none"></video>`:'';
+  return `<div class="rl-bg th-${th}" style="--h:${h}">${x}${v}</div>`;
+}
+function reelNote(g){ const n=REEL_NOTES[g]; return n?`<div class="rl-note">💡 ${LL(n.fr||'',n.tr||n.fr||'')}</div>`:''; }
+function karWrap(el){ if(!el||el.dataset.w) return; el.dataset.w=1;
+  const tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT), ns=[]; while(tw.nextNode()) ns.push(tw.currentNode);
+  ns.forEach(nd=>{ const f=document.createDocumentFragment();
+    nd.nodeValue.split(/(\s+)/).forEach(x=>{ if(!x) return; if(/^\s+$/.test(x)) f.appendChild(document.createTextNode(x)); else { const sp=document.createElement('span'); sp.className='rw'; sp.textContent=x; f.appendChild(sp); } });
+    nd.parentNode.replaceChild(f,nd); }); }
+function reelActive(r){
+  r.parentNode.querySelectorAll('.reel.act').forEach(x=>{ if(x!==r){ x.classList.remove('act'); const a=x.querySelector('.rl-ar'); if(a) a.classList.remove('kar'); const v=x.querySelector('video'); if(v) v.pause(); } });
+  r.classList.add('act'); const a=r.querySelector('.rl-ar'); karWrap(a);
+  r._ws=[...a.querySelectorAll('.rw')]; let c=0; r._cum=r._ws.map(w=>{ const st=c; c+=w.textContent.length; return st; }); r._tot=c||1; r._n=-1;
+  r._ws.forEach(w=>w.classList.remove('on')); a.classList.add('kar');
+  const v=r.querySelector('video'); if(v) v.play().catch(()=>{});
+  karR=r; if(!karRun){ karRun=true; requestAnimationFrame(karTick); } }
+function karTick(){ const r=karR; if(!r||!document.body.contains(r)){ karRun=false; return; }
+  let f=0; try{ if(glState&&glState.prog) f=glState.prog().frac||0; }catch(e){}
+  const lim=f*r._tot*1.04; let k=0; while(k<r._ws.length&&r._cum[k]<=lim) k++;
+  if(k!==r._n){ r._n=k; r._ws.forEach((w,i)=>w.classList.toggle('on',i<k)); }
+  requestAnimationFrame(karTick); }
+function reelDone(r){ if(r._ws) r._ws.forEach(w=>w.classList.add('on')); }
 var reel={obs:null,timer:null,t0:0,breaks:0,auto:true,showTr:true,started:false,seen:0,pool:null};
-function reelCleanup(){ if(reel.obs){ reel.obs.disconnect(); reel.obs=null; } if(reel.timer){ clearInterval(reel.timer); reel.timer=null; } reel.started=false; }
+function reelCleanup(){ karR=null; if(reel.obs){ reel.obs.disconnect(); reel.obs=null; } if(reel.timer){ clearInterval(reel.timer); reel.timer=null; } reel.started=false; }
 async function reelPool(idx){
   if(reel.pool) return reel.pool;
   const st=await hzGet(), units=hzUnits(), rm=hzRevInfo(st,units,st.validated.length), today=todayDateKey(); let pages=[];
@@ -5297,14 +5375,14 @@ async function renderReels(box){
     <div style="position:relative"><div id="rlFeed" style="height:calc(100dvh - 215px);min-height:360px;overflow-y:scroll;scroll-snap-type:y mandatory;border-radius:16px;-webkit-overflow-scrolling:touch"></div>
     <div id="rlStart" style="position:absolute;inset:0;border-radius:16px;background:rgba(27,43,34,.92);color:#F3EAD3;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;text-align:center;padding:20px"><div style="font-size:60px">▶</div><div style="font-size:16px">${LL('Touche pour commencer — glisse vers le haut pour le verset suivant','Başlamak için dokun — sonraki ayet için yukarı kaydır')}</div></div></div>`;
   const feed=box.querySelector('#rlFeed'), q=id=>box.querySelector('#'+id);
-  const mk=g=>{ const m=idx[g], h=(m.s*37)%360, long=m.text.length>150, tr=trs&&trs[g]?trs[g]:'';
-    return `<section class="reel" data-g="${g}" style="height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column;justify-content:center;padding:22px 64px 22px 20px;box-sizing:border-box;background:linear-gradient(160deg,hsl(${h},35%,94%),hsl(${(h+30)%360},40%,85%));color:#1b2b22">
-      <div style="font-family:var(--quran-font,'Scheherazade New',serif);direction:rtl;text-align:right;font-size:${long?24:32}px;line-height:2">${(tajArr&&tajArr[g])?tajParse(tajArr[g]):m.text}</div>
+  const mk=g=>{ const m=idx[g], h=(m.s*37)%360, long=m.text.length>150, tr=trs&&trs[g]?trs[g]:''; const bg=reelBg(g,m,h,tr), note=reelNote(g);
+    return `<section class="reel" data-g="${g}" style="height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column;justify-content:center;padding:22px 64px 22px 20px;box-sizing:border-box;background:linear-gradient(160deg,hsl(${h},35%,94%),hsl(${(h+30)%360},40%,85%));color:#1b2b22">${bg}<div class="rl-card">
+      <div class="rl-ar" style="font-family:var(--quran-font,'Scheherazade New',serif);direction:rtl;text-align:right;font-size:${long?24:32}px;line-height:2">${(tajArr&&tajArr[g])?tajParse(tajArr[g]):m.text}</div>
       <div class="rl-tr" style="margin-top:14px;font-size:14px;line-height:1.5;opacity:.85;${reel.showTr?'':'display:none'}">${tr}</div>
-      <div style="margin-top:10px;font-size:12.5px;opacity:.7">${localSurahName(m.s)} · ${m.n}</div>
-      <div style="position:absolute;right:10px;bottom:70px;display:flex;flex-direction:column;gap:14px"><button class="rl-btn rl-like${bmSet.has(g)?' on':''}">❤️</button><button class="rl-btn rl-rep">🔁</button></div>
+      <div style="margin-top:10px;font-size:12.5px;opacity:.7">${localSurahName(m.s)} · ${m.n}</div>${note}</div>
+      <div style="z-index:3;position:absolute;right:10px;bottom:70px;display:flex;flex-direction:column;gap:14px"><button class="rl-btn rl-like${bmSet.has(g)?' on':''}">❤️</button><button class="rl-btn rl-rep">🔁</button></div>
       <div class="rl-heart">❤️</div></section>`; };
-  const add=n=>{ const hs=[]; for(let k=0;k<n;k++) hs.push(mk(reelPick(pool))); feed.insertAdjacentHTML('beforeend',hs.join('')); feed.querySelectorAll('.reel:not([data-obs])').forEach(r=>{ r.dataset.obs=1; reel.obs.observe(r); bindReel(r); }); };
+  const add=n=>{ const hs=[]; for(let k=0;k<n;k++) hs.push(mk(reelPick(pool))); feed.insertAdjacentHTML('beforeend',hs.join('')); feed.querySelectorAll('.reel:not([data-obs])').forEach(r=>{ r.dataset.obs=1; reel.obs.observe(r); bindReel(r); karWrap(r.querySelector('.rl-ar')); }); };
   const bindReel=r=>{
     const g=+r.dataset.g; let last=0;
     const like=async()=>{ if(bmSet.has(g)) bmSet.delete(g); else bmSet.add(g); await bmSave(); r.querySelector('.rl-like').classList.toggle('on',bmSet.has(g)); };
@@ -5312,7 +5390,7 @@ async function renderReels(box){
     r.querySelector('.rl-like').onclick=like;
     r.querySelector('.rl-rep').onclick=()=>playReel(r);
   };
-  const play=r=>{ const g=+r.dataset.g; playGapless([g],{onQueueEnd:()=>{ if(reel.auto&&r.nextElementSibling) r.nextElementSibling.scrollIntoView({behavior:'smooth'}); }}); };
+  const play=r=>{ const g=+r.dataset.g; reelActive(r); playGapless([g],{onQueueEnd:()=>{ reelDone(r); if(reel.auto&&r.nextElementSibling) r.nextElementSibling.scrollIntoView({behavior:'smooth'}); }}); };
   window.playReel=play;
   reel.obs=new IntersectionObserver(es=>es.forEach(en=>{ if(en.isIntersecting&&en.intersectionRatio>=0.7){
     const r=en.target; if(!reel.started) return; play(r);
